@@ -187,7 +187,11 @@ mod tests {
             dates.licence,
         ] {
             assert!(
-                chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok(),
+                time::Date::parse(
+                    date,
+                    time::macros::format_description!("[year]-[month]-[day]")
+                )
+                .is_ok(),
                 "{date}"
             );
         }

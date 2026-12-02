@@ -5,9 +5,9 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use chrono::{DateTime, Days, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use time::{Date, OffsetDateTime, SignedDuration};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -27,7 +27,7 @@ pub const AUTHOR_LABEL_MAX_CHARS: usize = 200;
 /// Longest reply.
 pub const BODY_MAX_CHARS: usize = 8_000;
 /// Days within which the reply must be inserted after the request.
-pub const PUBLICATION_DELAY_DAYS: u64 = 3;
+pub const PUBLICATION_DELAY_DAYS: i64 = 3;
 
 /// A right of reply as edited by the administrator.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -37,11 +37,13 @@ pub struct AdminReply {
     pub author_label: String,
     pub body: String,
     /// Day the request was received.
-    pub requested_on: NaiveDate,
+    pub requested_on: Date,
     /// Last day of the legal 3-day delay.
-    pub due_on: NaiveDate,
-    pub published_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub due_on: Date,
+    #[serde(with = "time::serde::rfc3339")]
+    pub published_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
 }
 
 impl From<ReplyRow> for AdminReply {
@@ -49,7 +51,7 @@ impl From<ReplyRow> for AdminReply {
         Self {
             due_on: row
                 .requested_on
-                .checked_add_days(Days::new(PUBLICATION_DELAY_DAYS))
+                .checked_add(SignedDuration::days(PUBLICATION_DELAY_DAYS))
                 .unwrap_or(row.requested_on),
             id: row.id,
             idea_id: row.idea_id,
@@ -71,13 +73,13 @@ pub struct AdminReplyContent {
     /// Text of the reply (8 000 characters).
     pub body: String,
     /// Day the request was received (not in the future).
-    pub requested_on: NaiveDate,
+    pub requested_on: Date,
 }
 
 struct Validated {
     author_label: String,
     body: String,
-    requested_on: NaiveDate,
+    requested_on: Date,
 }
 
 impl Validated {
@@ -105,7 +107,7 @@ async fn validate(state: &AppState, content: AdminReplyContent) -> Result<Valida
     })?;
     let body =
         admin_text(Some(&content.body), BODY_MAX_CHARS, true, "La réponse")?.unwrap_or_default();
-    let today: NaiveDate = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
+    let today: Date = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
         .fetch_one(&state.pool)
         .await?;
     if content.requested_on > today {

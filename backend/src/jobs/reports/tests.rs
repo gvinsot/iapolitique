@@ -1,6 +1,6 @@
-use chrono::Duration;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use time::SignedDuration;
 use wiremock::matchers::path;
 use wiremock::{Mock, ResponseTemplate};
 
@@ -11,7 +11,7 @@ use crate::test_support::{TestApp, chat_response, published_idea};
 
 async fn job_for(pool: &PgPool, idea_id: Uuid) -> Job {
     // Due in the past whatever the difference between the test and database clocks.
-    let due = Utc::now() - Duration::hours(1);
+    let due = OffsetDateTime::now_utc() - SignedDuration::hours(1);
     queue::enqueue(pool, &pipeline::review_reports_job(idea_id, due))
         .await
         .unwrap();
@@ -98,14 +98,14 @@ fn reports_and_timing() {
         lines,
         format!("{id} — {first} — Le montant est faux.\n{id} — {other} — (aucune précision)")
     );
-    let now = Utc::now();
+    let now = OffsetDateTime::now_utc();
     assert_eq!(due(None, now, false), now);
-    assert_eq!(due(Some(now - Duration::hours(1)), now, true), now);
+    assert_eq!(due(Some(now - SignedDuration::hours(1)), now, true), now);
     assert_eq!(
-        due(Some(now - Duration::hours(1)), now, false),
-        now + Duration::hours(23)
+        due(Some(now - SignedDuration::hours(1)), now, false),
+        now + SignedDuration::hours(23)
     );
-    assert_eq!(due(Some(now - Duration::hours(30)), now, false), now);
+    assert_eq!(due(Some(now - SignedDuration::hours(30)), now, false), now);
 }
 
 #[sqlx::test(migrator = "crate::db::MIGRATOR")]
@@ -333,10 +333,13 @@ async fn reviews_wait_24_hours_unless_urgent(pool: PgPool) {
     let job = job_for(&pool, idea).await;
     match ReviewReportsHandler.handle(&ctx, &job).await {
         Ok(JobOutcome::RetryAt(at)) => {
-            let wait = at - Utc::now();
+            let wait = at - OffsetDateTime::now_utc();
             // Database and test clocks may differ slightly.
-            let expected = Duration::hours(23);
-            assert!((wait - expected).abs() < Duration::minutes(1), "{wait}");
+            let expected = SignedDuration::hours(23);
+            assert!(
+                (wait - expected).abs() < SignedDuration::minutes(1),
+                "{wait}"
+            );
         }
         other => panic!("unexpected {other:?}"),
     }
@@ -374,7 +377,7 @@ async fn remaining_reports_are_reviewed_by_the_next_run(pool: PgPool) {
     let job = job_for(&pool, idea).await;
     match ReviewReportsHandler.handle(&ctx, &job).await {
         Ok(JobOutcome::RetryAt(at)) => {
-            assert!(at - Utc::now() > Duration::hours(23));
+            assert!(at - OffsetDateTime::now_utc() > SignedDuration::hours(23));
         }
         other => panic!("unexpected {other:?}"),
     }

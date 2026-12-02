@@ -11,9 +11,9 @@
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use chrono::NaiveDate;
 use sha2::{Digest, Sha256};
 use sqlx::PgExecutor;
+use time::Date;
 use uuid::Uuid;
 
 use crate::domain::types::TargetKind;
@@ -82,7 +82,7 @@ pub struct TokenTarget {
     pub kind: TargetKind,
     pub id: Uuid,
     /// Day the token was issued, i.e. of the submission (Europe/Paris).
-    pub created_on: NaiveDate,
+    pub created_on: Date,
     /// The author deleted the text: only the token remains, until its expiry.
     pub deleted: bool,
 }
@@ -110,7 +110,7 @@ pub async fn find<'e>(
     executor: impl PgExecutor<'e>,
     hash: &TokenHash,
 ) -> sqlx::Result<Option<TokenTarget>> {
-    let row: Option<(String, Uuid, NaiveDate, bool)> = sqlx::query_as(
+    let row: Option<(String, Uuid, Date, bool)> = sqlx::query_as(
         "SELECT target_kind, target_id, (created_at AT TIME ZONE 'Europe/Paris')::date,
                 deleted_at IS NOT NULL
          FROM tracking_tokens

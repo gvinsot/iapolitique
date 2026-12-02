@@ -55,6 +55,10 @@ async fn publishes_edits_and_removes_rights_of_reply(pool: PgPool) {
     assert_eq!(status, StatusCode::CREATED, "{created}");
     assert_eq!(created["idea_id"], idea.to_string());
     assert_eq!(created["due_on"], "2026-10-18");
+    let published_at = created["published_at"].as_str().unwrap();
+    assert!(published_at.ends_with('Z'));
+    time::OffsetDateTime::parse(published_at, &time::format_description::well_known::Rfc3339)
+        .unwrap();
     let id = created["id"].as_str().unwrap().to_owned();
 
     // Shown on the public page, as plain text.

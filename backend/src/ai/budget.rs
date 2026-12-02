@@ -6,8 +6,8 @@
 //! The day boundaries are computed by PostgreSQL in the `Europe/Paris` zone, so that summer and
 //! winter time are handled (a day lasts 23 or 25 hours twice a year).
 
-use chrono::{DateTime, Utc};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 
 use crate::domain::money::MicroEur;
 use crate::jobs::JobOutcome;
@@ -18,9 +18,9 @@ pub struct BudgetStatus {
     pub spent: MicroEur,
     pub limit: MicroEur,
     /// Paris midnight that started the day.
-    pub day_start: DateTime<Utc>,
+    pub day_start: OffsetDateTime,
     /// Next Paris midnight, when the budget is renewed.
-    pub next_reset: DateTime<Utc>,
+    pub next_reset: OffsetDateTime,
 }
 
 impl BudgetStatus {
@@ -37,9 +37,9 @@ impl BudgetStatus {
 pub async fn status_at(
     pool: &PgPool,
     limit: MicroEur,
-    at: DateTime<Utc>,
+    at: OffsetDateTime,
 ) -> sqlx::Result<BudgetStatus> {
-    let (day_start, next_reset, spent): (DateTime<Utc>, DateTime<Utc>, i64) = sqlx::query_as(
+    let (day_start, next_reset, spent): (OffsetDateTime, OffsetDateTime, i64) = sqlx::query_as(
         "WITH bounds AS (
              SELECT date_trunc('day', $1::timestamptz AT TIME ZONE 'Europe/Paris')
                         AT TIME ZONE 'Europe/Paris' AS day_start,
@@ -65,7 +65,7 @@ pub async fn status_at(
 
 /// Spending of the current Paris day.
 pub async fn status(pool: &PgPool, limit: MicroEur) -> sqlx::Result<BudgetStatus> {
-    status_at(pool, limit, Utc::now()).await
+    status_at(pool, limit, OffsetDateTime::now_utc()).await
 }
 
 /// `Some(RetryAt(next Paris midnight))` when the daily budget is reached: the job must not call
@@ -92,13 +92,16 @@ pub async fn postpone_if_exceeded(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
-    fn utc(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(y, m, d, h, min, 0).unwrap()
+    fn utc(y: i32, m: u8, d: u8, h: u8, min: u8) -> OffsetDateTime {
+        time::Date::from_calendar_date(y, m.try_into().unwrap(), d)
+            .unwrap()
+            .with_hms(h, min, 0)
+            .unwrap()
+            .assume_utc()
     }
 
-    async fn spend(pool: &PgPool, at: DateTime<Utc>, micro: i64) {
+    async fn spend(pool: &PgPool, at: OffsetDateTime, micro: i64) {
         sqlx::query(
             "INSERT INTO ai_calls (provider, purpose, model, cost_micro_eur, latency_ms, status,
                                    created_at)
@@ -165,7 +168,7 @@ mod tests {
                 .unwrap(),
             None
         );
-        spend(&pool, Utc::now(), 1_000_000).await;
+        spend(&pool, OffsetDateTime::now_utc(), 1_000_000).await;
         let outcome = postpone_if_exceeded(&pool, MicroEur::from_eur(1))
             .await
             .unwrap();
@@ -174,7 +177,7 @@ mod tests {
             .unwrap()
             .next_reset;
         assert_eq!(outcome, Some(JobOutcome::RetryAt(expected)));
-        assert!(expected > Utc::now());
+        assert!(expected > OffsetDateTime::now_utc());
         // A zero budget stops every call.
         assert!(
             postpone_if_exceeded(&pool, MicroEur::ZERO)

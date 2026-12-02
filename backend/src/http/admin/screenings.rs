@@ -8,9 +8,9 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -77,7 +77,8 @@ pub struct AdminSecondOpinion {
     #[schema(required = true)]
     pub prompt_version: Option<String>,
     #[schema(required = true)]
-    pub at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub at: Option<OffsetDateTime>,
 }
 
 /// The administrator's label of a screening.
@@ -89,7 +90,8 @@ pub struct AdminScreeningLabel {
     pub expected: Decision,
     #[schema(required = true)]
     pub note: Option<String>,
-    pub labeled_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub labeled_at: OffsetDateTime,
 }
 
 /// A screening by the decision model (scores kept without text after the purge).
@@ -98,7 +100,8 @@ pub struct AdminScreening {
     pub id: Uuid,
     pub target_kind: TargetKind,
     pub target_id: Uuid,
-    pub created_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
     /// Version of `screening.yaml`.
     pub grid_version: String,
     /// `null` when the decision service failed (see `error_code`).
@@ -118,7 +121,8 @@ pub struct AdminScreening {
     #[schema(required = true)]
     pub final_decision: Option<Decision>,
     #[schema(required = true)]
-    pub decided_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub decided_at: Option<OffsetDateTime>,
     #[schema(required = true)]
     pub label: Option<AdminScreeningLabel>,
     /// Beginning of the masked text, `null` once erased.
@@ -621,7 +625,7 @@ pub async fn export(
     let file_name = format!(
         "attachment; filename=\"iapolitique-screening-{}-{}.jsonl\"",
         part.as_str(),
-        Utc::now().format("%Y-%m-%d")
+        OffsetDateTime::now_utc().date()
     );
     let mut response = (StatusCode::OK, body).into_response();
     let headers = response.headers_mut();

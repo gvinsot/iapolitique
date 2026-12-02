@@ -470,7 +470,7 @@ mod tests {
                     Some("transient") => Err(JobError::Transient("boom".into())),
                     Some("permanent") => Err(JobError::Permanent("bad".into())),
                     Some("later") => Ok(JobOutcome::RetryAt(
-                        chrono::Utc::now() + chrono::Duration::hours(1),
+                        time::OffsetDateTime::now_utc() + time::SignedDuration::hours(1),
                     )),
                     Some("panic") => panic!("scripted panic"),
                     Some("slow") => {
@@ -770,13 +770,12 @@ mod tests {
         let budget = crate::ai::budget::status(&pool, crate::domain::money::MicroEur::from_eur(5))
             .await
             .unwrap();
-        let (status, attempts, run_after): (String, i32, chrono::DateTime<chrono::Utc>) =
-            sqlx::query_as(
-                "SELECT status, attempts, run_after FROM jobs WHERE kind = 'analyze_idea'",
-            )
-            .fetch_one(&pool)
-            .await
-            .unwrap();
+        let (status, attempts, run_after): (String, i32, time::OffsetDateTime) = sqlx::query_as(
+            "SELECT status, attempts, run_after FROM jobs WHERE kind = 'analyze_idea'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
         assert_eq!((status.as_str(), attempts), ("queued", 0));
         assert_eq!(run_after, budget.next_reset);
     }

@@ -434,7 +434,7 @@ async fn the_admin_sees_a_withdrawn_idea_but_never_republishes_it(pool: PgPool) 
             &AnalyzeHandler as &dyn JobHandler,
         ),
         (
-            pipeline::review_reports_job(f.idea, chrono::Utc::now()),
+            pipeline::review_reports_job(f.idea, time::OffsetDateTime::now_utc()),
             &ReviewReportsHandler as &dyn JobHandler,
         ),
     ] {

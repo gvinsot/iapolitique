@@ -3,9 +3,9 @@
 //! notice, date of the decision and erasure date. Recourse (human review, contact, court) is
 //! described by the tracking page and the rules page.
 
-use chrono::NaiveDate;
 use serde::Serialize;
 use sqlx::PgPool;
+use time::Date;
 use utoipa::ToSchema;
 
 use super::Target;
@@ -70,10 +70,10 @@ pub struct StatementOfReasons {
     /// The decision followed a Mistral second opinion (gray zone).
     pub second_opinion: bool,
     /// Day of the decision (Europe/Paris).
-    pub decided_on: NaiveDate,
+    pub decided_on: Date,
     /// Day from which the text is erased, when an erasure is scheduled.
     #[schema(required = true)]
-    pub purge_on: Option<NaiveDate>,
+    pub purge_on: Option<Date>,
 }
 
 /// French message of a refusal reason of a section.
@@ -132,7 +132,7 @@ pub async fn load(
     prompts: &Prompts,
     target: Target,
 ) -> sqlx::Result<Option<StatementOfReasons>> {
-    let rejected: Option<(Option<String>, NaiveDate, NaiveDate, bool, bool, bool)> =
+    let rejected: Option<(Option<String>, Date, Date, bool, bool, bool)> =
         sqlx::query_as(rejected_sql(target.kind))
             .bind(target.id)
             .bind(REJECTED_TEXT_RETENTION_DAYS)
@@ -162,7 +162,7 @@ pub async fn load(
     if target.kind != TargetKind::Idea {
         return Ok(None);
     }
-    let hidden: Option<(Option<String>, NaiveDate, NaiveDate, bool)> = sqlx::query_as(HIDDEN_SQL)
+    let hidden: Option<(Option<String>, Date, Date, bool)> = sqlx::query_as(HIDDEN_SQL)
         .bind(target.id)
         .bind(HIDDEN_TEXT_RETENTION_MONTHS)
         .bind(i32::from(PURGE_SCHEDULE.hour))

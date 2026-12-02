@@ -9,9 +9,9 @@
 //! purge ([`purge`]). Admin only: every read is logged in `admin_actions` by the caller; never
 //! public, never exported.
 
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 /// Seals the content of escalation `escalation_id` (one copy per escalation). Returns whether a
@@ -58,9 +58,9 @@ pub async fn seal(conn: &mut PgConnection, escalation_id: Uuid) -> sqlx::Result<
 pub struct SealSummaryRow {
     pub escalation_id: Uuid,
     pub idea_id: Uuid,
-    pub escalated_at: DateTime<Utc>,
-    pub purge_after: DateTime<Utc>,
-    pub sealed_at: DateTime<Utc>,
+    pub escalated_at: OffsetDateTime,
+    pub purge_after: OffsetDateTime,
+    pub sealed_at: OffsetDateTime,
     /// `pending`, `done`, or `None` once the escalation row is gone.
     pub escalation_status: Option<String>,
     /// `None` once the idea row is gone.
@@ -98,9 +98,9 @@ pub struct SealRow {
     pub id: Uuid,
     pub escalation_id: Uuid,
     pub idea_id: Uuid,
-    pub escalated_at: DateTime<Utc>,
-    pub purge_after: DateTime<Utc>,
-    pub sealed_at: DateTime<Utc>,
+    pub escalated_at: OffsetDateTime,
+    pub purge_after: OffsetDateTime,
+    pub sealed_at: OffsetDateTime,
     pub content: Value,
 }
 

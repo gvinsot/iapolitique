@@ -1,8 +1,8 @@
 //! Human moderation queues of the admin (AGENTS.md §5.6, §7.1, §7.5, §8): reports, escalations
 //! of serious content and human review requests.
 
-use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::domain::status::ReportStatus;
@@ -26,7 +26,7 @@ pub struct ReportRow {
     /// Masked details (`None` once purged or when none were given).
     pub details: Option<String>,
     pub status: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
     pub rejection_reason_code: Option<String>,
     pub reporter_name: Option<String>,
     pub reporter_email: Option<String>,
@@ -36,7 +36,7 @@ pub struct ReportRow {
     pub review_escalate: Option<bool>,
     pub review_explanation: Option<String>,
     pub review_corrections: Option<String>,
-    pub reviewed_at: Option<DateTime<Utc>>,
+    pub reviewed_at: Option<OffsetDateTime>,
 }
 
 /// Filters of the report list.
@@ -107,8 +107,8 @@ pub struct EscalationRow {
     pub status: String,
     pub outcome: Option<String>,
     pub note: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub handled_at: Option<DateTime<Utc>>,
+    pub created_at: OffsetDateTime,
+    pub handled_at: Option<OffsetDateTime>,
     pub review_id: Option<Uuid>,
     pub review_explanation: Option<String>,
 }
@@ -214,8 +214,8 @@ pub struct ReviewRequestRow {
     pub status: String,
     pub resolution: Option<String>,
     pub note: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub handled_at: Option<DateTime<Utc>>,
+    pub created_at: OffsetDateTime,
+    pub handled_at: Option<OffsetDateTime>,
     pub idea_id: Option<Uuid>,
     pub idea_slug: Option<String>,
     pub idea_title: Option<String>,

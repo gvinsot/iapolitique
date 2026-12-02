@@ -8,7 +8,7 @@
 use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use chrono::NaiveDate;
+use time::Date;
 
 use super::AppState;
 use super::cache;
@@ -92,7 +92,7 @@ pub async fn sitemap(State(state): State<AppState>) -> Result<Response, ApiError
 fn render(host: &str, ideas: &[SitemapIdea]) -> String {
     let base = format!("https://{host}");
     let ideas: Vec<&SitemapIdea> = ideas.iter().filter(|i| is_valid_slug(&i.slug)).collect();
-    let latest: Option<NaiveDate> = ideas.iter().map(|i| i.updated_on).max();
+    let latest: Option<Date> = ideas.iter().map(|i| i.updated_on).max();
     let mut xml = String::with_capacity(256 + ideas.len() * 160);
     xml.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.push_str("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
@@ -124,8 +124,8 @@ fn render(host: &str, ideas: &[SitemapIdea]) -> String {
     xml
 }
 
-fn day(date: NaiveDate) -> String {
-    date.format("%Y-%m-%d").to_string()
+fn day(date: Date) -> String {
+    date.to_string()
 }
 
 fn push_url(xml: &mut String, loc: &str, lastmod: Option<&str>, priority: &str) {
@@ -165,7 +165,11 @@ mod tests {
     fn idea(slug: &str, day: &str) -> SitemapIdea {
         SitemapIdea {
             slug: slug.to_owned(),
-            updated_on: NaiveDate::parse_from_str(day, "%Y-%m-%d").unwrap(),
+            updated_on: Date::parse(
+                day,
+                time::macros::format_description!("[year]-[month]-[day]"),
+            )
+            .unwrap(),
         }
     }
 

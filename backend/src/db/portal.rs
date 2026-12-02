@@ -6,9 +6,9 @@
 //! bound parameters (`$n IS NULL OR …`), and the search text only ever reaches
 //! `websearch_to_tsquery` or `word_similarity` as a parameter.
 
-use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::Value;
 use sqlx::PgPool;
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::domain::text_enum;
@@ -129,7 +129,7 @@ pub struct ListedIdea {
     pub proposal_count: i32,
     pub contribution_count: i32,
     /// Date of the current analysis.
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: OffsetDateTime,
 }
 
 /// A page of the ranking and the number of matching ideas.
@@ -206,7 +206,7 @@ pub struct IdeaPage {
     pub text_edited: bool,
     pub proposal_count: i32,
     pub contribution_count: i32,
-    pub published_on: Option<NaiveDate>,
+    pub published_on: Option<Date>,
     pub current_analysis_id: Option<Uuid>,
     /// Slug of the published idea a merged duplicate points to.
     pub parent_slug: Option<String>,
@@ -262,7 +262,7 @@ pub struct AnalysisRow {
     pub schema_version: String,
     pub scoring_version: String,
     pub web_search_count: i32,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
 }
 
 /// The analysis of an idea page. Its date is truncated to midnight Europe/Paris, like the
@@ -297,7 +297,7 @@ pub struct IntegratedContribution {
     pub summary: String,
     pub taken_into_account: bool,
     pub response: String,
-    pub integrated_on: Option<NaiveDate>,
+    pub integrated_on: Option<Date>,
 }
 
 /// Integrated improvements and objections of an idea (merged duplicates are only counted), in
@@ -339,8 +339,8 @@ pub async fn integrated_contributions(
 pub struct PublishedReply {
     pub author_label: String,
     pub body: String,
-    pub published_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub published_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
 }
 
 pub async fn replies(pool: &PgPool, idea_id: Uuid) -> sqlx::Result<Vec<PublishedReply>> {
@@ -361,7 +361,7 @@ pub const SITEMAP_MAX_IDEAS: i64 = 49_000;
 #[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub struct SitemapIdea {
     pub slug: String,
-    pub updated_on: NaiveDate,
+    pub updated_on: Date,
 }
 
 /// Published ideas for `GET /api/sitemap.xml`, most recently published first.

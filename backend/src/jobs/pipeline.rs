@@ -13,9 +13,9 @@
 //! The dedupe keys group the requests: a queued analysis of an idea absorbs the next
 //! contributions, a queued review absorbs the next reports (§5.6).
 
-use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
+use time::{OffsetDateTime, SignedDuration};
 use uuid::Uuid;
 
 use super::{JobKind, NewJob, priority, queue};
@@ -111,7 +111,7 @@ pub fn review_reports_key(idea_id: Uuid) -> String {
 }
 
 /// Grouped review of the accepted reports of an idea, due at `run_after`.
-pub fn review_reports_job(idea_id: Uuid, run_after: DateTime<Utc>) -> NewJob {
+pub fn review_reports_job(idea_id: Uuid, run_after: OffsetDateTime) -> NewJob {
     NewJob::new(JobKind::ReviewReports)
         .payload(payload(IdeaPayload { idea_id }))
         .run_after(run_after)
@@ -122,14 +122,14 @@ pub fn review_reports_job(idea_id: Uuid, run_after: DateTime<Utc>) -> NewJob {
 pub const EXPORTS_KEY: &str = "generate_exports";
 /// Delay before the exports are regenerated after a change: the changes made meanwhile
 /// (several publications, a deletion…) are absorbed by the same queued job.
-pub const EXPORTS_DEBOUNCE: Duration = Duration::minutes(2);
+pub const EXPORTS_DEBOUNCE: SignedDuration = SignedDuration::minutes(2);
 
 /// Regeneration of the open data exports after a publication or a re-analysis (§7.4),
 /// debounced: what is added to the site may wait two minutes. Content that leaves it goes
 /// through [`regenerate_exports_now`] instead.
 pub fn exports_job() -> NewJob {
     NewJob::new(JobKind::GenerateExports)
-        .run_after(Utc::now() + EXPORTS_DEBOUNCE)
+        .run_after(OffsetDateTime::now_utc() + EXPORTS_DEBOUNCE)
         .dedupe_key(EXPORTS_KEY)
 }
 
@@ -201,12 +201,12 @@ mod tests {
             priority::NEW_IDEA
         );
         assert_eq!(dedup_job(id).payload, json!({ "idea_id": id.to_string() }));
-        let at = Utc::now();
+        let at = OffsetDateTime::now_utc();
         let job = review_reports_job(id, at);
         assert_eq!((job.priority, job.run_after), (priority::REPORT, Some(at)));
         let job = exports_job();
         assert_eq!(job.dedupe_key.as_deref(), Some(EXPORTS_KEY));
         assert_eq!(job.priority, priority::MAINTENANCE);
-        assert!(job.run_after.unwrap() > Utc::now() + Duration::seconds(60));
+        assert!(job.run_after.unwrap() > OffsetDateTime::now_utc() + SignedDuration::seconds(60));
     }
 }

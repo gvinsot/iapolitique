@@ -2,9 +2,9 @@
 
 use axum::Json;
 use axum::extract::State;
-use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
 
 use super::ideas::status_error;
@@ -34,13 +34,17 @@ pub struct AdminJob {
     pub payload: Value,
     #[schema(required = true)]
     pub dedupe_key: Option<String>,
-    pub run_after: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub run_after: OffsetDateTime,
     #[schema(required = true)]
     pub last_error: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
     #[schema(required = true)]
-    pub finished_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub finished_at: Option<OffsetDateTime>,
 }
 
 impl From<JobRow> for AdminJob {
@@ -124,7 +128,8 @@ pub async fn list(
 #[derive(Debug, Clone, PartialEq, serde::Serialize, ToSchema)]
 pub struct AdminJobLog {
     pub id: i64,
-    pub logged_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub logged_at: OffsetDateTime,
     /// `error`, `warn`, `info`, `debug` or `trace`.
     pub level: String,
     /// Module that logged the line.

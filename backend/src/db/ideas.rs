@@ -2,8 +2,8 @@
 //! status change and the columns that its CHECK constraints tie to it are written by the same
 //! statement, the history is appended in the same transaction.
 
-use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::status::{self, Change, StatusError};
@@ -119,13 +119,13 @@ pub struct AdminIdeaRow {
     pub excerpt: Option<String>,
     /// Whole masked text of a refused idea, which the administrator may correct (§8).
     pub text: Option<String>,
-    pub text_edited_at: Option<DateTime<Utc>>,
+    pub text_edited_at: Option<OffsetDateTime>,
     pub submitted_admin_level: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub status_changed_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
+    pub status_changed_at: OffsetDateTime,
     pub rejection_reason_code: Option<String>,
     pub hidden_reason: Option<String>,
-    pub hidden_at: Option<DateTime<Utc>>,
+    pub hidden_at: Option<OffsetDateTime>,
     pub parent_idea_id: Option<Uuid>,
     pub proposal_count: i32,
     pub contribution_count: i32,
@@ -133,7 +133,7 @@ pub struct AdminIdeaRow {
     pub reports_pending: i64,
     pub review_request_pending: bool,
     pub escalation_pending: bool,
-    pub withdrawn_at: Option<DateTime<Utc>>,
+    pub withdrawn_at: Option<OffsetDateTime>,
 }
 
 macro_rules! admin_idea_select {

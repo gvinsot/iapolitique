@@ -112,12 +112,12 @@ pub async fn enqueue_due(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{DateTime, Utc};
+    use time::OffsetDateTime;
 
     const PURGE: DailySchedule = DailySchedule::new("daily_purge", JobKind::Purge, 3, 30);
 
-    async fn next_run(pool: &PgPool) -> DateTime<Utc> {
-        let (at,): (DateTime<Utc>,) =
+    async fn next_run(pool: &PgPool) -> OffsetDateTime {
+        let (at,): (OffsetDateTime,) =
             sqlx::query_as("SELECT next_run_at FROM job_schedules WHERE name = 'daily_purge'")
                 .fetch_one(pool)
                 .await
@@ -129,8 +129,11 @@ mod tests {
     async fn first_run_is_the_next_paris_occurrence(pool: PgPool) {
         ensure(&pool, &[PURGE]).await.unwrap();
         let at = next_run(&pool).await;
-        let now = Utc::now();
-        assert!(at > now && at <= now + chrono::Duration::hours(25), "{at}");
+        let now = OffsetDateTime::now_utc();
+        assert!(
+            at > now && at <= now + time::SignedDuration::hours(25),
+            "{at}"
+        );
         let (local,): (String,) = sqlx::query_as(
             "SELECT to_char(next_run_at AT TIME ZONE 'Europe/Paris', 'HH24:MI') FROM job_schedules",
         )
@@ -145,7 +148,7 @@ mod tests {
             .await
             .unwrap();
         ensure(&pool, &[PURGE]).await.unwrap();
-        assert!(next_run(&pool).await < Utc::now());
+        assert!(next_run(&pool).await < OffsetDateTime::now_utc());
     }
 
     #[sqlx::test(migrator = "crate::db::MIGRATOR")]
@@ -160,7 +163,7 @@ mod tests {
         let ids = enqueue_due(&pool, &[PURGE]).await.unwrap();
         assert_eq!(ids.len(), 1);
         assert!(enqueue_due(&pool, &[PURGE]).await.unwrap().is_empty());
-        assert!(next_run(&pool).await > Utc::now());
+        assert!(next_run(&pool).await > OffsetDateTime::now_utc());
 
         let (kind, last_job): (String, Option<i64>) = sqlx::query_as(
             "SELECT j.kind, s.last_job_id FROM job_schedules s JOIN jobs j ON j.id = s.last_job_id",

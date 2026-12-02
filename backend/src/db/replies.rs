@@ -1,8 +1,8 @@
 //! Rights of reply (`rights_of_reply`, LCEN art. 1-1 III, AGENTS.md §7.5): written by the
 //! administrator, published under the idea, erased with it.
 
-use chrono::{DateTime, NaiveDate, Utc};
 use sqlx::{PgConnection, PgExecutor};
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 /// A right of reply as edited by the administrator.
@@ -12,9 +12,9 @@ pub struct ReplyRow {
     pub idea_id: Uuid,
     pub author_label: String,
     pub body: String,
-    pub requested_on: NaiveDate,
-    pub published_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub requested_on: Date,
+    pub published_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
 }
 
 /// Most rights of reply listed for an idea (they are written by the administrator only).
@@ -25,7 +25,7 @@ pub const MAX_REPLIES: i64 = 200;
 pub struct ReplyContent<'a> {
     pub author_label: &'a str,
     pub body: &'a str,
-    pub requested_on: NaiveDate,
+    pub requested_on: Date,
 }
 
 /// Replies of an idea, oldest first, at most [`MAX_REPLIES`] (§14.5: every list is bounded).

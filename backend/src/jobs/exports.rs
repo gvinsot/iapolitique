@@ -23,8 +23,8 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{NaiveDate, Utc};
 use serde_json::{Map, Value, json};
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 use super::schedule::DailySchedule;
@@ -85,12 +85,12 @@ pub fn canonical_url(host: &str, slug: &str) -> String {
     format!("https://{host}/idees/{slug}")
 }
 
-fn day(date: NaiveDate) -> String {
-    date.format("%Y-%m-%d").to_string()
+fn day(date: Date) -> String {
+    date.to_string()
 }
 
 /// Sources of an analysis: title, publisher, URL and the day of the analysis (no paraphrase).
-fn sources(content: &Value, consulted_on: NaiveDate) -> Vec<Value> {
+fn sources(content: &Value, consulted_on: Date) -> Vec<Value> {
     content
         .get("sources")
         .and_then(Value::as_array)
@@ -169,7 +169,7 @@ fn idea_json(host: &str, idea: &ExportedIdea, contributions: &[(String, String)]
 }
 
 /// `metadata.json` (also embedded in `ideas.json`).
-pub fn metadata(generated_on: NaiveDate, idea_count: usize) -> Value {
+pub fn metadata(generated_on: Date, idea_count: usize) -> Value {
     let date = day(generated_on);
     json!({
         "title": "Propositions citoyennes et analyses générées par IA – iapolitique.fr",
@@ -393,7 +393,7 @@ pub fn ideas_csv(host: &str, ideas: &[ExportedIdea]) -> Vec<u8> {
 /// Builds the four files of a generation.
 pub fn build(
     host: &str,
-    generated_on: NaiveDate,
+    generated_on: Date,
     ideas: &[ExportedIdea],
     contributions: &BTreeMap<Uuid, Vec<(String, String)>>,
 ) -> Vec<ExportFile> {
@@ -432,7 +432,7 @@ pub fn build(
 /// runs again a moment later.
 pub const MAX_STALE_GENERATIONS: u32 = 3;
 /// Delay before that next run (no attempt consumed).
-pub const STALE_RETRY: chrono::Duration = chrono::Duration::seconds(10);
+pub const STALE_RETRY: time::SignedDuration = time::SignedDuration::seconds(10);
 
 /// Handler of [`JobKind::GenerateExports`].
 #[derive(Debug, Default, Clone, Copy)]
@@ -486,7 +486,7 @@ impl JobHandler for ExportsHandler {
                 );
                 return Ok(JobOutcome::Done);
             }
-            Ok(JobOutcome::RetryAt(Utc::now() + STALE_RETRY))
+            Ok(JobOutcome::RetryAt(OffsetDateTime::now_utc() + STALE_RETRY))
         })
     }
 }

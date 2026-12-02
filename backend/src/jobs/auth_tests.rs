@@ -6,9 +6,9 @@
 use std::time::Duration as StdDuration;
 
 use axum::http::{Method, StatusCode};
-use chrono::{Duration, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use time::{OffsetDateTime, SignedDuration};
 use uuid::Uuid;
 use wiremock::{Mock, ResponseTemplate};
 
@@ -82,7 +82,7 @@ async fn assert_postponed(pool: &PgPool, job: &Job, outcome: JobOutcome) {
         panic!("not postponed: {outcome:?}");
     };
     assert!(
-        at >= Utc::now() + AUTH_RETRY_MIN - Duration::seconds(30),
+        at >= OffsetDateTime::now_utc() + AUTH_RETRY_MIN - SignedDuration::seconds(30),
         "{at}"
     );
     assert!(
@@ -226,7 +226,7 @@ async fn a_refused_key_postpones_second_opinions_and_report_reviews(pool: PgPool
     .unwrap();
     let job = claim(
         &pool,
-        &pipeline::review_reports_job(idea, Utc::now() - Duration::hours(1)),
+        &pipeline::review_reports_job(idea, OffsetDateTime::now_utc() - SignedDuration::hours(1)),
         JobKind::ReviewReports,
     )
     .await;
@@ -462,14 +462,17 @@ async fn the_admin_checks_the_key_now(pool: PgPool) {
     queue::enqueue(
         &pool,
         &pipeline::analyze_job(idea, AnalysisTrigger::Initial)
-            .run_after(Utc::now() + AUTH_RETRY_MIN),
+            .run_after(OffsetDateTime::now_utc() + AUTH_RETRY_MIN),
     )
     .await
     .unwrap();
     let published = published_idea(&pool, "signalee").await;
     queue::enqueue(
         &pool,
-        &pipeline::review_reports_job(published, Utc::now() + Duration::hours(24)),
+        &pipeline::review_reports_job(
+            published,
+            OffsetDateTime::now_utc() + SignedDuration::hours(24),
+        ),
     )
     .await
     .unwrap();

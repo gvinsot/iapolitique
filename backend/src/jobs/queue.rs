@@ -7,8 +7,8 @@
 
 use std::time::Duration;
 
-use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor, PgPool};
+use time::OffsetDateTime;
 
 use super::{Job, JobKind, JobStatus, NewJob};
 
@@ -84,7 +84,7 @@ pub async fn cancel_queued<'e>(
 pub async fn bring_forward<'e>(
     executor: impl PgExecutor<'e>,
     dedupe_key: &str,
-    at: DateTime<Utc>,
+    at: OffsetDateTime,
 ) -> Result<bool, sqlx::Error> {
     let result = sqlx::query(
         "UPDATE jobs SET run_after = least(run_after, $2)
@@ -165,7 +165,7 @@ pub async fn complete(pool: &PgPool, id: i64, worker_id: &str) -> Result<bool, s
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FailOutcome {
     /// Back in the queue, due at the given time.
-    Retrying(DateTime<Utc>),
+    Retrying(OffsetDateTime),
     Dead,
     /// The job was not locked by this worker any more: nothing changed.
     LockLost,
@@ -180,7 +180,7 @@ pub async fn fail(
     error: &str,
     permanent: bool,
 ) -> Result<FailOutcome, sqlx::Error> {
-    let row: Option<(String, DateTime<Utc>)> = sqlx::query_as(
+    let row: Option<(String, OffsetDateTime)> = sqlx::query_as(
         "UPDATE jobs SET
             status = CASE WHEN $3 OR attempts >= max_attempts THEN 'dead' ELSE 'queued' END,
             run_after = CASE WHEN $3 OR attempts >= max_attempts THEN run_after
@@ -211,7 +211,7 @@ pub async fn reschedule(
     pool: &PgPool,
     id: i64,
     worker_id: &str,
-    run_after: DateTime<Utc>,
+    run_after: OffsetDateTime,
 ) -> Result<bool, sqlx::Error> {
     let result = sqlx::query(
         "UPDATE jobs SET status = 'queued', attempts = greatest(attempts - 1, 0),
@@ -303,11 +303,11 @@ pub struct JobRow {
     pub max_attempts: i32,
     pub payload: serde_json::Value,
     pub dedupe_key: Option<String>,
-    pub run_after: DateTime<Utc>,
+    pub run_after: OffsetDateTime,
     pub last_error: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
-    pub finished_at: Option<DateTime<Utc>>,
+    pub created_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
+    pub finished_at: Option<OffsetDateTime>,
 }
 
 /// Jobs of a status and/or kind, most recent first, with their total.
@@ -457,14 +457,15 @@ mod tests {
         let high = enqueue(
             &pool,
             &NewJob::new(JobKind::SecondOpinion)
-                .run_after(Utc::now() - chrono::Duration::minutes(1)),
+                .run_after(OffsetDateTime::now_utc() - time::SignedDuration::minutes(1)),
         )
         .await
         .unwrap()
         .unwrap();
         let older_mid = enqueue(
             &pool,
-            &NewJob::new(JobKind::AnalyzeIdea).run_after(Utc::now() - chrono::Duration::minutes(5)),
+            &NewJob::new(JobKind::AnalyzeIdea)
+                .run_after(OffsetDateTime::now_utc() - time::SignedDuration::minutes(5)),
         )
         .await
         .unwrap()
@@ -475,7 +476,8 @@ mod tests {
             .unwrap();
         let _future = enqueue(
             &pool,
-            &NewJob::new(JobKind::SecondOpinion).run_after(Utc::now() + chrono::Duration::hours(1)),
+            &NewJob::new(JobKind::SecondOpinion)
+                .run_after(OffsetDateTime::now_utc() + time::SignedDuration::hours(1)),
         )
         .await
         .unwrap()
@@ -578,13 +580,13 @@ mod tests {
         .unwrap();
 
         let job = claim(&pool, "w", ALL).await.unwrap().unwrap();
-        let before = Utc::now();
+        let before = OffsetDateTime::now_utc();
         let outcome = fail(&pool, &job, "w", "timeout", false).await.unwrap();
         let FailOutcome::Retrying(run_after) = outcome else {
             panic!("expected a retry, got {outcome:?}");
         };
-        assert!(run_after >= before + chrono::Duration::seconds(29));
-        assert!(run_after <= Utc::now() + chrono::Duration::seconds(31));
+        assert!(run_after >= before + time::SignedDuration::seconds(29));
+        assert!(run_after <= OffsetDateTime::now_utc() + time::SignedDuration::seconds(31));
         assert_eq!(
             status_of(&pool, id).await,
             ("queued".into(), 1, Some("timeout".into()))
@@ -630,7 +632,7 @@ mod tests {
         assert!(!complete(&pool, job.id, "intruder").await.unwrap());
         assert!(!heartbeat(&pool, job.id, "intruder").await.unwrap());
         assert!(
-            !reschedule(&pool, job.id, "intruder", Utc::now())
+            !reschedule(&pool, job.id, "intruder", OffsetDateTime::now_utc())
                 .await
                 .unwrap()
         );
@@ -650,7 +652,7 @@ mod tests {
             .unwrap()
             .unwrap();
         let job = claim(&pool, "w", ALL).await.unwrap().unwrap();
-        let later = Utc::now() + chrono::Duration::hours(3);
+        let later = OffsetDateTime::now_utc() + time::SignedDuration::hours(3);
         assert!(reschedule(&pool, job.id, "w", later).await.unwrap());
         assert_eq!(status_of(&pool, id).await, ("queued".into(), 0, None));
         assert!(claim(&pool, "w", ALL).await.unwrap().is_none());

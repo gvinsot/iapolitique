@@ -16,7 +16,7 @@ use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use chrono::NaiveDate;
+use time::Date;
 
 use super::AppState;
 use super::cache;
@@ -56,17 +56,14 @@ fn unavailable() -> ApiError {
 }
 
 /// Download name: fixed prefix and stem, day of the generation, fixed extension.
-pub fn download_name(format: ExportFormat, generated_on: NaiveDate) -> String {
+pub fn download_name(format: ExportFormat, generated_on: Date) -> String {
     let (stem, extension) = match format {
         ExportFormat::Json => ("ideas", "json"),
         ExportFormat::Csv => ("ideas", "csv"),
         ExportFormat::License => ("LICENSE", "txt"),
         ExportFormat::Metadata => ("metadata", "json"),
     };
-    format!(
-        "iapolitique-{stem}-{}.{extension}",
-        generated_on.format("%Y-%m-%d")
-    )
+    format!("iapolitique-{stem}-{generated_on}.{extension}")
 }
 
 fn etag(file: &StoredExport) -> String {
@@ -99,13 +96,13 @@ async fn serve(
         .ok_or_else(unavailable)?;
     let etag = etag(&file);
     let etag_value = HeaderValue::from_str(&etag).map_err(|_| ApiError::internal())?;
-    let last_modified = HeaderValue::from_str(
-        &file
-            .generated_at
-            .format("%a, %d %b %Y %H:%M:%S GMT")
-            .to_string(),
-    )
-    .map_err(|_| ApiError::internal())?;
+    let modified = file
+        .generated_at
+        .format(time::macros::format_description!(
+            "[weekday repr:short], [day] [month repr:short] [year] [hour]:[minute]:[second] GMT"
+        ))
+        .map_err(|_| ApiError::internal())?;
+    let last_modified = HeaderValue::from_str(&modified).map_err(|_| ApiError::internal())?;
     if not_modified(request, &etag) {
         let mut response = StatusCode::NOT_MODIFIED.into_response();
         let headers = response.headers_mut();
@@ -240,7 +237,7 @@ mod tests {
 
     #[test]
     fn download_names_are_fixed_and_dated() {
-        let day = NaiveDate::from_ymd_opt(2026, 10, 19).unwrap();
+        let day = time::macros::date!(2026 - 10 - 19);
         assert_eq!(
             download_name(ExportFormat::Json, day),
             "iapolitique-ideas-2026-10-19.json"
@@ -289,11 +286,10 @@ mod tests {
             .await
             .unwrap();
         generation(&pool, "new").await;
-        let today: NaiveDate =
-            sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
-                .fetch_one(&pool)
-                .await
-                .unwrap();
+        let today: Date = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
 
         for (path, format) in [
             ("ideas.json", ExportFormat::Json),

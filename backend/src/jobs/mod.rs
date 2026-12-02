@@ -17,9 +17,9 @@
 //! Payloads and error messages carry **internal identifiers only**, never user text, IPs or
 //! tokens (§7.1): they are stored in clear and visible from the admin.
 
-use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use time::OffsetDateTime;
 
 use crate::domain::text_enum;
 
@@ -122,7 +122,7 @@ pub struct NewJob {
     pub payload: Value,
     pub priority: i16,
     pub max_attempts: i32,
-    pub run_after: Option<DateTime<Utc>>,
+    pub run_after: Option<OffsetDateTime>,
     /// At most one queued or running job may share this key.
     pub dedupe_key: Option<String>,
 }
@@ -156,7 +156,7 @@ impl NewJob {
         self
     }
 
-    pub fn run_after(mut self, at: DateTime<Utc>) -> Self {
+    pub fn run_after(mut self, at: OffsetDateTime) -> Self {
         self.run_after = Some(at);
         self
     }
@@ -179,7 +179,7 @@ pub struct Job {
     pub attempts: i32,
     pub max_attempts: i32,
     pub dedupe_key: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
 }
 
 impl Job {
@@ -195,7 +195,7 @@ impl Job {
 pub enum JobOutcome {
     Done,
     /// Run again later without consuming an attempt (e.g. daily AI budget reached).
-    RetryAt(DateTime<Utc>),
+    RetryAt(OffsetDateTime),
 }
 
 /// Failure of a handler. Messages are stored in `jobs.last_error`: no user text in them.
@@ -290,7 +290,7 @@ mod tests {
             attempts: 1,
             max_attempts: 5,
             dedupe_key: None,
-            created_at: Utc::now(),
+            created_at: OffsetDateTime::now_utc(),
         };
         assert!(matches!(
             job.payload_as::<Payload>(),

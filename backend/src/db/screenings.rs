@@ -1,9 +1,9 @@
 //! `screenings`: decisions of the decision model (AGENTS.md §5.3), kept **without text** for the
 //! calibration of the thresholds.
 
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, PgExecutor};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::domain::types::{Decision, ScreeningOutcome, TargetKind};
@@ -76,7 +76,7 @@ pub struct ScreeningRow {
     pub id: Uuid,
     pub target_kind: String,
     pub target_id: Uuid,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
     pub prompt_version: String,
     pub thresholds: Value,
     pub pass_probabilities: Value,
@@ -91,12 +91,12 @@ pub struct ScreeningRow {
     pub second_opinion_explanation: Option<String>,
     pub second_opinion_model: Option<String>,
     pub second_opinion_prompt_version: Option<String>,
-    pub second_opinion_at: Option<DateTime<Utc>>,
+    pub second_opinion_at: Option<OffsetDateTime>,
     pub final_decision: Option<String>,
-    pub decided_at: Option<DateTime<Utc>>,
+    pub decided_at: Option<OffsetDateTime>,
     pub human_label: Option<String>,
     pub human_label_note: Option<String>,
-    pub labeled_at: Option<DateTime<Utc>>,
+    pub labeled_at: Option<OffsetDateTime>,
     pub excerpt: Option<String>,
 }
 

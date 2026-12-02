@@ -2,9 +2,9 @@
 
 use axum::Json;
 use axum::extract::State;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::db::admin_actions::{self, AdminActionRow};
@@ -24,7 +24,8 @@ pub struct AdminAction {
     #[schema(required = true)]
     pub target_id: Option<String>,
     pub details: Value,
-    pub created_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
 }
 
 impl From<AdminActionRow> for AdminAction {

@@ -17,9 +17,9 @@
 //! decided, deleted by its author or moved by another process changes nothing ([`Step::Stale`]).
 //! Texts are never logged, only identifiers.
 
-use chrono::{DateTime, Duration, Utc};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
+use time::{OffsetDateTime, SignedDuration};
 use uuid::Uuid;
 
 use crate::ai::decision::{self, Screener, ScreeningError, ScreeningRequest, ScreeningResult};
@@ -34,9 +34,9 @@ pub mod statement;
 
 /// Delay before the screening job of a new text runs: the api screens synchronously, the job
 /// only takes over when the decision service failed (or the api stopped meanwhile).
-pub const SCREENING_RETRY_DELAY: Duration = Duration::seconds(60);
+pub const SCREENING_RETRY_DELAY: SignedDuration = SignedDuration::seconds(60);
 /// Minimum delay between two AI reviews of the reports of an idea (§5.6).
-pub const REPORT_REVIEW_INTERVAL: Duration = Duration::hours(24);
+pub const REPORT_REVIEW_INTERVAL: SignedDuration = SignedDuration::hours(24);
 
 /// A screened text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -241,7 +241,7 @@ pub async fn screen(
     target: Target,
     job_id: Option<i64>,
     actor: Actor,
-    second_opinion_at: Option<DateTime<Utc>>,
+    second_opinion_at: Option<OffsetDateTime>,
 ) -> Result<Step, ModerationError> {
     let Some(content) = load_content(pool, prompts, target).await? else {
         return Ok(Step::Stale);
@@ -281,7 +281,7 @@ pub async fn apply_screening(
     target: Target,
     result: &ScreeningResult,
     actor: Actor,
-    second_opinion_at: Option<DateTime<Utc>>,
+    second_opinion_at: Option<OffsetDateTime>,
 ) -> Result<Step, ModerationError> {
     let evaluation = &result.evaluation;
     let verdict = match evaluation.outcome {
@@ -336,7 +336,7 @@ pub(crate) async fn settle(
     stage: Stage,
     verdict: Verdict,
     change: Change,
-    second_opinion_at: Option<DateTime<Utc>>,
+    second_opinion_at: Option<OffsetDateTime>,
 ) -> Result<Step, ModerationError> {
     let mut tx = pool.begin().await?;
     let step = settle_in(&mut tx, target, stage, verdict, &change, second_opinion_at).await?;
@@ -351,7 +351,7 @@ pub(crate) async fn settle_in(
     stage: Stage,
     verdict: Verdict,
     change: &Change,
-    second_opinion_at: Option<DateTime<Utc>>,
+    second_opinion_at: Option<OffsetDateTime>,
 ) -> Result<Step, ModerationError> {
     match target.kind {
         TargetKind::Idea => {
@@ -382,7 +382,7 @@ async fn settle_typed<S: ScreenedStatus + StatusTable>(
     stage: Stage,
     verdict: Verdict,
     change: &Change,
-    second_opinion_at: Option<DateTime<Utc>>,
+    second_opinion_at: Option<OffsetDateTime>,
 ) -> Result<Step, ModerationError> {
     let expected = match stage {
         Stage::Screening => S::SUBMITTED,
@@ -619,7 +619,7 @@ async fn follow_up(conn: &mut PgConnection, target: Target) -> sqlx::Result<()> 
 /// is then brought forward).
 async fn schedule_report_review(conn: &mut PgConnection, report_id: Uuid) -> sqlx::Result<()> {
     // Times come from the database clock, like the `run_after` the queue compares them with.
-    let (idea_id, urgent, now, run_after): (Uuid, bool, DateTime<Utc>, DateTime<Utc>) =
+    let (idea_id, urgent, now, run_after): (Uuid, bool, OffsetDateTime, OffsetDateTime) =
         sqlx::query_as(
             "SELECT r.idea_id, r.reason = $2, now(),
                     CASE WHEN r.reason = $2 OR i.last_report_review_at IS NULL THEN now()
@@ -629,7 +629,7 @@ async fn schedule_report_review(conn: &mut PgConnection, report_id: Uuid) -> sql
         )
         .bind(report_id)
         .bind(ReportReason::ProblematicContent.as_str())
-        .bind(REPORT_REVIEW_INTERVAL.num_seconds() as f64)
+        .bind(REPORT_REVIEW_INTERVAL.whole_seconds() as f64)
         .fetch_one(&mut *conn)
         .await?;
     let enqueued = queue::enqueue(

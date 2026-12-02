@@ -4,8 +4,8 @@
 
 use axum::Json;
 use axum::extract::State;
-use chrono::{DateTime, Utc};
 use serde::Serialize;
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 
 use super::euros;
@@ -88,7 +88,8 @@ pub struct AdminAiCosts {
     /// Mistral jobs wait for the next reset.
     pub budget_reached: bool,
     /// Next Paris midnight.
-    pub next_reset: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub next_reset: OffsetDateTime,
     pub by_purpose: Vec<AdminPurposeCost>,
 }
 
@@ -115,9 +116,11 @@ pub struct AdminAlert {
     /// its calls go without it, nothing waits; it ends when the model changes or takes it.
     pub code: String,
     /// First refusal of the alert.
-    pub since: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub since: OffsetDateTime,
     /// Last refusal.
-    pub last_seen_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub last_seen_at: OffsetDateTime,
     #[schema(required = true)]
     pub http_status: Option<i32>,
     /// Refused calls since the beginning of the alert.

@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use chrono::NaiveDate;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
+use time::Date;
 use uuid::Uuid;
 
 use crate::domain::types::ExportFormat;
@@ -24,10 +24,10 @@ pub struct ExportedIdea {
     pub text_edited: bool,
     pub proposal_count: i32,
     pub contribution_count: i32,
-    pub published_on: NaiveDate,
-    pub updated_on: NaiveDate,
+    pub published_on: Date,
+    pub updated_on: Date,
     pub analysis_version: i32,
-    pub analysis_on: NaiveDate,
+    pub analysis_on: Date,
     pub content: Value,
     pub model: String,
     pub prompt_version: String,
@@ -106,7 +106,7 @@ pub async fn integrated_contributions(
 }
 
 /// Today in Europe/Paris, from the database clock.
-pub async fn today(pool: &PgPool) -> sqlx::Result<NaiveDate> {
+pub async fn today(pool: &PgPool) -> sqlx::Result<Date> {
     sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
         .fetch_one(pool)
         .await
@@ -173,9 +173,9 @@ pub async fn still_published(conn: &mut PgConnection, ids: &[Uuid]) -> sqlx::Res
 pub struct StoredExport {
     pub id: i64,
     pub content_sha256: Vec<u8>,
-    pub generated_at: chrono::DateTime<chrono::Utc>,
+    pub generated_at: time::OffsetDateTime,
     /// Day of the generation (Europe/Paris), used in the download name.
-    pub generated_on: NaiveDate,
+    pub generated_on: Date,
 }
 
 /// The file of the latest generation of `format`, `None` before the first generation.

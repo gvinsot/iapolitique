@@ -4,9 +4,9 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -50,18 +50,22 @@ pub struct AdminIdea {
     pub text: Option<String>,
     /// When the administrator corrected its text (`null` if never).
     #[schema(required = false)]
-    pub text_edited_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub text_edited_at: Option<OffsetDateTime>,
     #[schema(required = true)]
     pub submitted_admin_level: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub status_changed_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub status_changed_at: OffsetDateTime,
     #[schema(required = true)]
     pub rejection_reason_code: Option<String>,
     /// `report_review`, `escalation` or `admin`.
     #[schema(required = true)]
     pub hidden_reason: Option<String>,
     #[schema(required = true)]
-    pub hidden_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub hidden_at: Option<OffsetDateTime>,
     /// The idea a merged duplicate was merged into.
     #[schema(required = true)]
     pub parent_idea_id: Option<Uuid>,
@@ -81,7 +85,8 @@ pub struct AdminIdea {
     /// the purge). Always sent; declared optional so that clients built before it keep
     /// compiling.
     #[schema(required = false)]
-    pub withdrawn_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub withdrawn_at: Option<OffsetDateTime>,
 }
 
 impl TryFrom<AdminIdeaRow> for AdminIdea {

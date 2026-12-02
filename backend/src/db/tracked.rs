@@ -32,9 +32,9 @@
 //! stay, without text, for calibration (§7.3). The author's token becomes a tombstone that
 //! confirms the deletion for 30 days.
 
-use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::json;
 use sqlx::{PgConnection, PgPool};
+use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 use super::admin_actions::{self, NewAdminAction};
@@ -50,7 +50,7 @@ use crate::moderation::Target;
 pub struct TrackedView {
     pub status: String,
     /// Day of the submission (Europe/Paris).
-    pub submitted_on: NaiveDate,
+    pub submitted_on: Date,
     /// Published idea concerned: the idea itself, the idea a duplicate was merged into, or the
     /// idea of a contribution or a report. `None` while it is not published.
     pub idea_slug: Option<String>,
@@ -117,8 +117,8 @@ pub async fn view(pool: &PgPool, target: Target) -> sqlx::Result<Option<TrackedV
 pub async fn review_request(
     pool: &PgPool,
     target: Target,
-) -> sqlx::Result<Option<(NaiveDate, ReviewRequestStatus)>> {
-    let row: Option<(NaiveDate, String)> = sqlx::query_as(
+) -> sqlx::Result<Option<(Date, ReviewRequestStatus)>> {
+    let row: Option<(Date, String)> = sqlx::query_as(
         "SELECT (created_at AT TIME ZONE 'Europe/Paris')::date, status FROM review_requests
          WHERE target_kind = $1 AND target_id = $2",
     )
@@ -141,7 +141,7 @@ pub async fn insert_review_request(
     pool: &PgPool,
     target: Target,
     message: Option<&str>,
-) -> sqlx::Result<Option<NaiveDate>> {
+) -> sqlx::Result<Option<Date>> {
     sqlx::query_scalar(
         "INSERT INTO review_requests (target_kind, target_id, message) VALUES ($1, $2, $3)
          ON CONFLICT (target_kind, target_id) DO NOTHING
@@ -216,7 +216,7 @@ async fn delete_idea(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<()> {
     };
     // A pending escalation (serious content awaiting transmission to PHAROS, §7.5) goes with
     // the idea: the admin journal keeps a trace of it, identifiers only (AUTHZ-1).
-    let escalation: Option<(Uuid, DateTime<Utc>)> = sqlx::query_as(
+    let escalation: Option<(Uuid, OffsetDateTime)> = sqlx::query_as(
         "SELECT id, created_at FROM escalations WHERE idea_id = $1 AND status = 'pending'
          FOR UPDATE",
     )
@@ -224,6 +224,9 @@ async fn delete_idea(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<()> {
     .fetch_optional(&mut *conn)
     .await?;
     if let Some((escalation_id, created_at)) = escalation {
+        let created_at = created_at
+            .format(&time::format_description::well_known::Rfc3339)
+            .map_err(|err| sqlx::Error::Encode(err.into()))?;
         admin_actions::record(
             conn,
             &NewAdminAction::new("escalation.deleted_by_author")

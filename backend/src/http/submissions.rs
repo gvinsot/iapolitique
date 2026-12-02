@@ -21,8 +21,8 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 
 use super::AppState;
@@ -259,7 +259,7 @@ pub(crate) async fn screen_and_respond(
 ) -> Result<Response, ApiError> {
     let inline = state.mistral.is_some();
     // While the api tries the second opinion inline, the fallback job waits.
-    let second_opinion_at = inline.then(|| Utc::now() + FALLBACK_DELAY);
+    let second_opinion_at = inline.then(|| OffsetDateTime::now_utc() + FALLBACK_DELAY);
     let mut step = moderation::screen(
         &state.pool,
         &state.screener,

@@ -5,8 +5,8 @@
 
 use axum::extract::State;
 use axum::response::Response;
-use chrono::NaiveDate;
 use serde::Serialize;
+use time::Date;
 use utoipa::ToSchema;
 
 use super::AppState;
@@ -28,10 +28,10 @@ pub struct LegalPublisher {
 /// Day of the last update of each legal page.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct LegalPages {
-    pub mentions_legales: NaiveDate,
-    pub confidentialite: NaiveDate,
-    pub regles: NaiveDate,
-    pub licence: NaiveDate,
+    pub mentions_legales: Date,
+    pub confidentialite: Date,
+    pub regles: Date,
+    pub licence: Date,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
@@ -48,8 +48,12 @@ pub struct LegalInfo {
     pub pages: LegalPages,
 }
 
-fn date(value: &str) -> Result<NaiveDate, ApiError> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| ApiError::internal())
+fn date(value: &str) -> Result<Date, ApiError> {
+    Date::parse(
+        value,
+        time::macros::format_description!("[year]-[month]-[day]"),
+    )
+    .map_err(|_| ApiError::internal())
 }
 
 /// Publisher details, version of the rules and dates of the legal pages.

@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 
 use axum::extract::State;
 use axum::response::Response;
-use chrono::NaiveDate;
 use serde::Serialize;
 use sqlx::PgPool;
+use time::Date;
 use utoipa::ToSchema;
 
 use super::AppState;
@@ -561,9 +561,9 @@ pub struct PublicStats {
     pub published_by_kind: Vec<KeyCount>,
     /// Day of the most recent publication (Europe/Paris).
     #[schema(required = true)]
-    pub last_published_on: Option<NaiveDate>,
+    pub last_published_on: Option<Date>,
     /// Day these counters were computed (Europe/Paris).
-    pub computed_on: NaiveDate,
+    pub computed_on: Date,
 }
 
 async fn stats_of(pool: &PgPool) -> sqlx::Result<PublicStats> {
@@ -575,8 +575,8 @@ async fn stats_of(pool: &PgPool) -> sqlx::Result<PublicStats> {
         ideas_rejected: i64,
         duplicates_merged: i64,
         contributions_integrated: i64,
-        last_published_on: Option<NaiveDate>,
-        computed_on: NaiveDate,
+        last_published_on: Option<Date>,
+        computed_on: Date,
     }
     let totals: Totals = sqlx::query_as(
         "SELECT count(*) AS ideas_received,

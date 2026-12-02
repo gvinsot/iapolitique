@@ -36,12 +36,12 @@ impl Liveness {
 
     pub fn tick(&self) {
         self.last_tick_ms
-            .store(chrono::Utc::now().timestamp_millis(), Ordering::Relaxed);
+            .store(time::Timestamp::now().as_milliseconds(), Ordering::Relaxed);
     }
 
     pub fn is_alive(&self) -> bool {
         let silence =
-            chrono::Utc::now().timestamp_millis() - self.last_tick_ms.load(Ordering::Relaxed);
+            time::Timestamp::now().as_milliseconds() - self.last_tick_ms.load(Ordering::Relaxed);
         silence <= i64::try_from(self.max_silence.as_millis()).unwrap_or(i64::MAX)
     }
 }
@@ -86,7 +86,7 @@ mod tests {
         let liveness = Liveness::new(Duration::from_secs(60));
         assert!(liveness.is_alive());
         liveness.last_tick_ms.store(
-            chrono::Utc::now().timestamp_millis() - 61_000,
+            time::Timestamp::now().as_milliseconds() - 61_000,
             Ordering::Relaxed,
         );
         assert!(!liveness.is_alive());

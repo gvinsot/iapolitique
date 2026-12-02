@@ -5,9 +5,9 @@
 
 use axum::Json;
 use axum::extract::State;
-use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use time::{OffsetDateTime, SignedDuration};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -49,7 +49,8 @@ pub struct AdminReportReview {
     pub escalate: bool,
     pub explanation: String,
     pub corrections: String,
-    pub reviewed_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub reviewed_at: OffsetDateTime,
 }
 
 /// A report. The reporter's name and e-mail (optional, erased after 6 months) are shown only
@@ -63,7 +64,8 @@ pub struct AdminReport {
     #[schema(required = true)]
     pub details: Option<String>,
     pub status: ReportStatus,
-    pub created_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
     #[schema(required = true)]
     pub rejection_reason_code: Option<String>,
     #[schema(required = true)]
@@ -191,11 +193,14 @@ pub struct AdminEscalation {
     pub outcome: Option<EscalationOutcome>,
     #[schema(required = true)]
     pub note: Option<String>,
-    pub created_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
     /// End of the 24-hour target.
-    pub due_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub due_at: OffsetDateTime,
     #[schema(required = true)]
-    pub handled_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub handled_at: Option<OffsetDateTime>,
     /// Explanation of the review that raised it.
     #[schema(required = true)]
     pub review_explanation: Option<String>,
@@ -216,7 +221,7 @@ impl TryFrom<EscalationRow> for AdminEscalation {
             status: known(&row.status)?,
             outcome: row.outcome.as_deref().map(known).transpose()?,
             note: row.note,
-            due_at: row.created_at + Duration::hours(ESCALATION_TARGET_HOURS),
+            due_at: row.created_at + SignedDuration::hours(ESCALATION_TARGET_HOURS),
             created_at: row.created_at,
             handled_at: row.handled_at,
             review_explanation: row.review_explanation,
@@ -280,10 +285,13 @@ pub async fn escalations(
 pub struct AdminEscalationSealSummary {
     pub escalation_id: Uuid,
     pub idea_id: Uuid,
-    pub escalated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub escalated_at: OffsetDateTime,
     /// One year after the escalation: the daily purge deletes the copy after this instant.
-    pub purge_after: DateTime<Utc>,
-    pub sealed_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub purge_after: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub sealed_at: OffsetDateTime,
     /// `pending` or `done`; `null` once the escalation itself is gone.
     #[schema(required = true)]
     pub escalation_status: Option<String>,
@@ -351,9 +359,12 @@ pub async fn escalation_seals(
 pub struct AdminEscalationSeal {
     pub escalation_id: Uuid,
     pub idea_id: Uuid,
-    pub escalated_at: DateTime<Utc>,
-    pub purge_after: DateTime<Utc>,
-    pub sealed_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub escalated_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub purge_after: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub sealed_at: OffsetDateTime,
     /// What was sealed at the escalation: `idea` (`status`, `slug`, `title`, `summary`,
     /// `original_text` masked, `submitted_territory`, `submitted_admin_level`, `submitted_at`,
     /// `published_at`, `hidden_at`, `hidden_reason`), `analysis` (content of the current
@@ -514,9 +525,11 @@ pub struct AdminReviewRequest {
     pub resolution: Option<ReviewResolution>,
     #[schema(required = true)]
     pub note: Option<String>,
-    pub created_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
     #[schema(required = true)]
-    pub handled_at: Option<DateTime<Utc>>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub handled_at: Option<OffsetDateTime>,
 }
 
 impl TryFrom<ReviewRequestRow> for AdminReviewRequest {

@@ -35,7 +35,7 @@ fn csv_cells_are_quoted_and_neutralized() {
 
 #[test]
 fn metadata_carries_the_notices() {
-    let date = NaiveDate::from_ymd_opt(2026, 10, 19).unwrap();
+    let date = time::macros::date!(2026 - 10 - 19);
     let meta = metadata(date, 3);
     assert_eq!(meta["licence"]["spdx"], "etalab-2.0");
     assert_eq!(meta["generated_at"], "2026-10-19");

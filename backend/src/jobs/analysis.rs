@@ -211,7 +211,7 @@ impl JobHandler for AnalyzeHandler {
                     }
                     if analyses::has_pending_inputs(pool, idea_id).await? {
                         // Arrived while this analysis ran: their job was absorbed by this one.
-                        return Ok(JobOutcome::RetryAt(chrono::Utc::now()));
+                        return Ok(JobOutcome::RetryAt(time::OffsetDateTime::now_utc()));
                     }
                     Ok(JobOutcome::Done)
                 }
@@ -256,7 +256,7 @@ impl Inputs<'_> {
             .collect::<Vec<_>>()
             .join("\n\n");
         PromptVars::new()
-            .set("today", self.idea.today.format("%Y-%m-%d").to_string())
+            .set("today", self.idea.today.to_string())
             .set("idea_text", self.text.as_str())
             .set_opt("admin_level", admin_level)
             .set_opt("territory", self.idea.territory.as_deref())

@@ -10,8 +10,8 @@
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::Response;
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
+use time::Date;
 use utoipa::ToSchema;
 
 use super::AppState;
@@ -61,7 +61,7 @@ pub struct TrackedIdea {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TrackedReviewRequest {
     /// Day of the request (Europe/Paris).
-    pub requested_on: NaiveDate,
+    pub requested_on: Date,
     pub status: ReviewRequestStatus,
 }
 
@@ -74,7 +74,7 @@ pub struct TrackedItem {
     #[schema(example = "accepted")]
     pub status: String,
     /// Day of the submission (Europe/Paris).
-    pub submitted_on: NaiveDate,
+    pub submitted_on: Date,
     /// Published idea: the idea itself, the idea a duplicate was merged into, or the idea
     /// concerned by a contribution or a report.
     #[schema(required = true)]

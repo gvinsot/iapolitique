@@ -169,6 +169,8 @@ iapolitique/
   à l'exécution avec `query_as` + `FromRow`, **pas** de macros `query!`, donc pas de cache
   `.sqlx/` ; tests d'intégration avec `#[sqlx::test]`), `serde`, `reqwest` (rustls),
   `tracing` (logs JSON), `thiserror` pour les erreurs de domaine, `utoipa` pour l'OpenAPI.
+- La crate `time` assure les conversions PostgreSQL et JSON. L'API expose les dates au
+  format `YYYY-MM-DD` et les horodatages UTC au format RFC 3339.
 - `domain/` ne fait aucune I/O : machine à états, scoring, validation. C'est là que se
   concentrent les tests unitaires.
 - Erreurs HTTP : corps JSON `{ "error": { "code": "snake_case_code", "message": "…" } }`, message

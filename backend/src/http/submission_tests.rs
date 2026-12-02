@@ -62,7 +62,7 @@ async fn accepted_idea_is_stored_masked_and_queued_for_dedup(pool: PgPool) {
     assert_eq!(idea["submitted_admin_level"], "commune");
     assert_eq!(idea["submitted_territory"], "Métropole de Lyon");
     assert_eq!(idea["cgu_version"], crate::domain::rules::CGU_VERSION);
-    let (today,): (chrono::NaiveDate,) =
+    let (today,): (time::Date,) =
         sqlx::query_as("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
             .fetch_one(&pool)
             .await
@@ -128,9 +128,9 @@ async fn rejected_idea_gets_a_statement_of_reasons(pool: PgPool) {
     );
     assert_eq!(statement["automated"], true);
     assert_eq!(statement["second_opinion"], false);
-    let decided: chrono::NaiveDate = statement["decided_on"].as_str().unwrap().parse().unwrap();
-    let purge: chrono::NaiveDate = statement["purge_on"].as_str().unwrap().parse().unwrap();
-    let days = (purge - decided).num_days();
+    let decided: time::Date = serde_json::from_value(statement["decided_on"].clone()).unwrap();
+    let purge: time::Date = serde_json::from_value(statement["purge_on"].clone()).unwrap();
+    let days = (purge - decided).whole_days();
     assert!((30..=31).contains(&days), "{days}");
 
     let (id, idea) = only_idea(&pool).await;

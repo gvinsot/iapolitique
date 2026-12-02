@@ -102,7 +102,7 @@ pub async fn check_mistral_key(
             let due = queue::bring_forward_kinds(
                 &mut *tx,
                 &mistral_kinds(),
-                AUTH_RETRY_MAX.to_std().unwrap_or_default(),
+                AUTH_RETRY_MAX.unsigned_abs(),
             )
             .await?;
             (

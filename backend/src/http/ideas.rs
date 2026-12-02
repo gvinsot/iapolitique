@@ -12,8 +12,8 @@ use std::str::FromStr;
 use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use time::{Date, OffsetDateTime};
 use utoipa::{IntoParams, ToSchema};
 
 use super::AppState;
@@ -246,7 +246,8 @@ pub struct IdeaListItem {
     /// Integrated improvements and objections.
     pub contribution_count: u32,
     /// Date of the current analysis.
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
 }
 
 /// A page of the ranking.
@@ -441,7 +442,8 @@ pub struct AiMarking {
     #[schema(example = "Mistral AI")]
     pub provider: String,
     pub model: String,
-    pub generated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub generated_at: OffsetDateTime,
     /// Version of the analysis of this idea (1 for the first one).
     pub analysis_version: u32,
     /// Version of `prompts/analysis.md`.
@@ -469,7 +471,7 @@ pub struct ContributionSummary {
     /// Answer of the analysis to the contribution.
     pub response: String,
     #[schema(required = true)]
-    pub integrated_on: Option<NaiveDate>,
+    pub integrated_on: Option<Date>,
 }
 
 /// Right of reply published by the editor under the idea (LCEN art. 1-1 III). Plain text.
@@ -478,8 +480,10 @@ pub struct RightOfReply {
     /// How the person replying is designated, as they asked.
     pub author_label: String,
     pub body: String,
-    pub published_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub published_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
 }
 
 /// Page of a published idea.
@@ -505,9 +509,10 @@ pub struct IdeaDetail {
     pub contribution_count: u32,
     /// Day of the first publication (Europe/Paris).
     #[schema(required = true)]
-    pub published_on: Option<NaiveDate>,
+    pub published_on: Option<Date>,
     /// Date of the current analysis.
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
     /// `https://{TRAEFIK_HOST}/idees/{slug}`.
     pub canonical_url: String,
 }

@@ -10,9 +10,9 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use chrono::{DateTime, Utc};
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use tokio::sync::mpsc;
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id};
@@ -44,7 +44,7 @@ pub fn job_span(job_id: i64, kind: &str, attempt: i32) -> tracing::Span {
 #[derive(Debug, Clone, PartialEq)]
 pub struct JobLogLine {
     pub job_id: i64,
-    pub logged_at: DateTime<Utc>,
+    pub logged_at: OffsetDateTime,
     pub level: &'static str,
     pub target: String,
     pub message: String,
@@ -171,7 +171,7 @@ where
         // Never blocks: a full channel drops the line.
         let _ = self.sender.try_send(JobLogLine {
             job_id,
-            logged_at: Utc::now(),
+            logged_at: OffsetDateTime::now_utc(),
             level: level_name(metadata.level()),
             target: metadata.target().to_owned(),
             message: truncate(fields.message.unwrap_or_default()),
@@ -226,7 +226,7 @@ pub async fn insert(pool: &PgPool, lines: &[JobLogLine]) -> sqlx::Result<()> {
         return Ok(());
     }
     let job_ids: Vec<i64> = lines.iter().map(|l| l.job_id).collect();
-    let logged_at: Vec<DateTime<Utc>> = lines.iter().map(|l| l.logged_at).collect();
+    let logged_at: Vec<OffsetDateTime> = lines.iter().map(|l| l.logged_at).collect();
     let levels: Vec<&str> = lines.iter().map(|l| l.level).collect();
     let targets: Vec<&str> = lines.iter().map(|l| l.target.as_str()).collect();
     let messages: Vec<&str> = lines.iter().map(|l| l.message.as_str()).collect();
@@ -258,7 +258,7 @@ pub async fn insert(pool: &PgPool, lines: &[JobLogLine]) -> sqlx::Result<()> {
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct JobLogRow {
     pub id: i64,
-    pub logged_at: DateTime<Utc>,
+    pub logged_at: OffsetDateTime,
     pub level: String,
     pub target: String,
     pub message: String,
@@ -346,7 +346,7 @@ mod tests {
     fn line(job_id: i64, n: u32) -> JobLogLine {
         JobLogLine {
             job_id,
-            logged_at: Utc::now(),
+            logged_at: OffsetDateTime::now_utc(),
             level: "info",
             target: "t".into(),
             message: format!("line {n}"),

@@ -294,7 +294,7 @@ async fn reads_the_logs_of_a_job(pool: PgPool) {
         .unwrap();
     let line = |n: u32| crate::jobs::logs::JobLogLine {
         job_id: job,
-        logged_at: chrono::Utc::now(),
+        logged_at: time::OffsetDateTime::now_utc(),
         level: if n == 1 { "warn" } else { "info" },
         target: "iapolitique::ai::mistral".into(),
         message: format!("line {n}"),

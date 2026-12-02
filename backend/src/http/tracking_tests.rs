@@ -33,11 +33,10 @@ async fn track(app: &TestApp, token: &str) -> (StatusCode, Value) {
 }
 
 async fn today(pool: &PgPool) -> String {
-    let day: chrono::NaiveDate =
-        sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
-            .fetch_one(pool)
-            .await
-            .unwrap();
+    let day: time::Date = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Paris')::date")
+        .fetch_one(pool)
+        .await
+        .unwrap();
     day.to_string()
 }
 

@@ -2,9 +2,9 @@
 //! the admin API is recorded in the transaction that applies it. Details hold internal
 //! identifiers, settings values and the administrator's own notes, never a visitor's text.
 
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
+use time::OffsetDateTime;
 
 /// An action to record. `action` is a dotted snake_case name (`idea.hide`, `job.retry`…).
 #[derive(Debug, Clone, PartialEq)]
@@ -68,7 +68,7 @@ pub struct AdminActionRow {
     pub target_kind: Option<String>,
     pub target_id: Option<String>,
     pub details: Value,
-    pub created_at: DateTime<Utc>,
+    pub created_at: OffsetDateTime,
 }
 
 /// Most recent actions first, optionally of one action name or of one target.

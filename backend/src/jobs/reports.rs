@@ -17,9 +17,9 @@
 //! arrived during the review could not enqueue a job (same key): the job runs again for them,
 //! at once for `contenu_problematique`, 24 hours later otherwise.
 
-use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::guard::{self, Gate};
@@ -47,9 +47,9 @@ struct IdeaToReview {
     text: Option<String>,
     analysis_id: Option<Uuid>,
     analysis: Option<Value>,
-    last_review: Option<DateTime<Utc>>,
-    today: chrono::NaiveDate,
-    now: DateTime<Utc>,
+    last_review: Option<OffsetDateTime>,
+    today: time::Date,
+    now: OffsetDateTime,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -86,7 +86,7 @@ fn status_error(err: StatusError) -> JobError {
 
 /// When the next review of the idea may run: at once if a report is `contenu_problematique`
 /// or the idea was never reviewed, 24 hours after the last review otherwise.
-fn due(last_review: Option<DateTime<Utc>>, now: DateTime<Utc>, urgent: bool) -> DateTime<Utc> {
+fn due(last_review: Option<OffsetDateTime>, now: OffsetDateTime, urgent: bool) -> OffsetDateTime {
     match last_review {
         Some(last) if !urgent => (last + REPORT_REVIEW_INTERVAL).max(now),
         _ => now,
@@ -154,7 +154,7 @@ impl JobHandler for ReviewReportsHandler {
             let rendered = template
                 .render(
                     &PromptVars::new()
-                        .set("today", idea.today.format("%Y-%m-%d").to_string())
+                        .set("today", idea.today.to_string())
                         .set("idea_text", text)
                         .set(
                             "analysis",
@@ -212,7 +212,7 @@ impl JobHandler for ReviewReportsHandler {
             }
 
             // Reports accepted while this review ran.
-            let left: Vec<(bool, DateTime<Utc>)> = sqlx::query_as(
+            let left: Vec<(bool, OffsetDateTime)> = sqlx::query_as(
                 "SELECT reason = $2, now() FROM reports WHERE idea_id = $1 AND status = 'accepted'",
             )
             .bind(idea_id)

@@ -15,7 +15,7 @@
 //! The worker applies the budget check before every Mistral job too; the handlers repeat it
 //! because they may chain several calls (analysis: research, then structuring).
 
-use chrono::{Duration, Utc};
+use time::{OffsetDateTime, SignedDuration};
 
 use super::worker::JobContext;
 use super::{JobError, JobKind, JobOutcome};
@@ -24,7 +24,7 @@ use crate::ai::mistral::MistralClient;
 use crate::db::provider_alerts::{self, MISTRAL_AUTH, Probe};
 
 /// Delay before a job that needs Mistral runs again when no API key is configured.
-pub const MISSING_KEY_RETRY: Duration = Duration::hours(1);
+pub const MISSING_KEY_RETRY: SignedDuration = SignedDuration::hours(1);
 
 /// Whether a handler may call Mistral now.
 #[derive(Debug)]
@@ -42,7 +42,7 @@ pub async fn mistral_gate(ctx: &JobContext, kind: JobKind) -> Result<Gate<'_>, J
             "MISTRAL_API_KEY is not set: AI job rescheduled"
         );
         return Ok(Gate::Postpone(JobOutcome::RetryAt(
-            Utc::now() + MISSING_KEY_RETRY,
+            OffsetDateTime::now_utc() + MISSING_KEY_RETRY,
         )));
     };
     if let Some(outcome) =
@@ -94,7 +94,7 @@ mod tests {
 
         let mut without_key = ctx.clone();
         without_key.mistral = None;
-        let before = Utc::now();
+        let before = OffsetDateTime::now_utc();
         match mistral_gate(&without_key, JobKind::AnalyzeIdea).await {
             Ok(Gate::Postpone(JobOutcome::RetryAt(at))) => {
                 assert!(at >= before + MISSING_KEY_RETRY);

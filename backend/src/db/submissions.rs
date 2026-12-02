@@ -5,8 +5,8 @@
 //! complete (decision service down, api stopped). Only the **masked** text is ever stored
 //! (§7.5): the caller masks it before.
 
-use chrono::Utc;
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::status::{self, Change};
@@ -59,7 +59,8 @@ async fn finish(
     tracking::insert(&mut *tx, &token, kind, id).await?;
     queue::enqueue(
         &mut *tx,
-        &pipeline::screen_job(kind, id).run_after(Utc::now() + SCREENING_RETRY_DELAY),
+        &pipeline::screen_job(kind, id)
+            .run_after(OffsetDateTime::now_utc() + SCREENING_RETRY_DELAY),
     )
     .await?;
     tx.commit().await?;

@@ -3,9 +3,9 @@
 //! how its result is stored (versioned `analyses` row, publication columns copied to `ideas`,
 //! contributions marked as integrated, corrections marked as applied).
 
-use chrono::NaiveDate;
 use serde_json::Value;
 use sqlx::{PgConnection, PgExecutor};
+use time::Date;
 use uuid::Uuid;
 
 use super::status::{self, Change, StatusError};
@@ -30,7 +30,7 @@ pub struct IdeaToAnalyze {
     /// Content of the current analysis (re-analysis).
     pub previous_analysis: Option<Value>,
     /// Today in Europe/Paris (`{{today}}`).
-    pub today: NaiveDate,
+    pub today: Date,
 }
 
 pub async fn idea<'e>(

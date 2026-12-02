@@ -36,7 +36,7 @@ pub const INLINE_WAIT: Duration = Duration::from_secs(10);
 pub const INLINE_CALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// Delay before the fallback job runs when the api tries the second opinion inline: longer than
 /// [`INLINE_CALL_TIMEOUT`], so that both do not ask Mistral at the same time.
-pub const FALLBACK_DELAY: chrono::Duration = chrono::Duration::minutes(2);
+pub const FALLBACK_DELAY: time::SignedDuration = time::SignedDuration::minutes(2);
 
 /// Failure of a second opinion.
 #[derive(Debug, thiserror::Error)]

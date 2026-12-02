@@ -41,7 +41,10 @@ async fn escalated(app: &TestApp) -> (Uuid, Uuid) {
     .await;
     queue::enqueue(
         pool,
-        &pipeline::review_reports_job(idea, chrono::Utc::now() - chrono::Duration::hours(1)),
+        &pipeline::review_reports_job(
+            idea,
+            time::OffsetDateTime::now_utc() - time::SignedDuration::hours(1),
+        ),
     )
     .await
     .unwrap();
@@ -73,21 +76,19 @@ async fn an_escalation_is_sealed_and_read_by_the_admin_only(pool: PgPool) {
     let app = TestApp::new(pool.clone(), true, &[]).await;
     let (idea, escalation) = escalated(&app).await;
 
-    let (escalated_at, purge_after): (
-        chrono::DateTime<chrono::Utc>,
-        chrono::DateTime<chrono::Utc>,
-    ) = sqlx::query_as("SELECT escalated_at, purge_after FROM escalation_seals")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    let created: chrono::DateTime<chrono::Utc> =
+    let (escalated_at, purge_after): (time::OffsetDateTime, time::OffsetDateTime) =
+        sqlx::query_as("SELECT escalated_at, purge_after FROM escalation_seals")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let created: time::OffsetDateTime =
         sqlx::query_scalar("SELECT created_at FROM escalations WHERE id = $1")
             .bind(escalation)
             .fetch_one(&pool)
             .await
             .unwrap();
     assert_eq!(escalated_at, created);
-    assert!(purge_after > escalated_at + chrono::Duration::days(364));
+    assert!(purge_after > escalated_at + time::SignedDuration::days(364));
 
     // Listed without content and without a log.
     let (status, page) = admin_get(&app, "/api/admin/escalation-seals").await;

@@ -427,7 +427,7 @@ async fn overturns_a_refused_idea(pool: PgPool) {
     assert_eq!(body["resolution"], "overturned");
     assert_eq!(body["decision"], Value::Null);
     assert_eq!(status_of(&pool, "ideas", idea).await, "accepted");
-    let (code, at): (Option<String>, Option<chrono::DateTime<chrono::Utc>>) =
+    let (code, at): (Option<String>, Option<time::OffsetDateTime>) =
         sqlx::query_as("SELECT rejection_reason_code, rejected_at FROM ideas WHERE id = $1")
             .bind(idea)
             .fetch_one(&pool)

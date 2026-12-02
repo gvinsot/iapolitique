@@ -13,8 +13,8 @@
 # file that uses the image (frontend/Dockerfile, devops/Dockerfile.test).
 ARG NODE_VERSION=22.23.4
 ARG NODE_DIGEST=sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
-ARG NGINX_VERSION=1.31.7
-ARG NGINX_DIGEST=sha256:892bb2152464f0c5d8972593a5f5afaf8054552580b699d95f8ff4af08c2d33d
+ARG NGINX_VERSION=1.31.10
+ARG NGINX_DIGEST=sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
 # Alpine release of that nginx image (/etc/alpine-release): selects its security feed below.
 ARG NGINX_ALPINE_RELEASE=3.24
 

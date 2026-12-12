@@ -11,10 +11,10 @@
 # digest is that of the multi-architecture index. To upgrade, change the version and take the new
 # digest from `docker buildx imagetools inspect <image>:<tag>` (first "Digest:" line), in every
 # file that uses the image (frontend/Dockerfile, devops/Dockerfile.test).
-ARG NODE_VERSION=22.23.4
-ARG NODE_DIGEST=sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
-ARG NGINX_VERSION=1.31.10
-ARG NGINX_DIGEST=sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+ARG NODE_VERSION=26.15.0
+ARG NODE_DIGEST=sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+ARG NGINX_VERSION=1.31.11
+ARG NGINX_DIGEST=sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
 # Alpine release of that nginx image (/etc/alpine-release): selects its security feed below.
 ARG NGINX_ALPINE_RELEASE=3.24
 

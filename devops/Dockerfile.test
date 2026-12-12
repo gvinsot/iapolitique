@@ -15,15 +15,15 @@
 # file that uses the image (frontend/Dockerfile, devops/Dockerfile.test).
 ARG RUST_VERSION=1.99
 ARG RUST_DIGEST=sha256:e259494b14672950a909b4c54527e19d29cae6ebf980672114c8bb85e5594e4a
-ARG NODE_VERSION=22.23.4
-ARG NODE_DIGEST=sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+ARG NODE_VERSION=26.15.0
+ARG NODE_DIGEST=sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 # Keep NGINX_VERSION aligned with frontend/Dockerfile.
-ARG NGINX_VERSION=1.31.10
-ARG NGINX_DIGEST=sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+ARG NGINX_VERSION=1.31.11
+ARG NGINX_DIGEST=sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
 # Alpine release of that nginx image (/etc/alpine-release): selects its security feed.
 ARG NGINX_ALPINE_RELEASE=3.24
-ARG ALPINE_VERSION=3.24
-ARG ALPINE_DIGEST=sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+ARG ALPINE_VERSION=3.25.0
+ARG ALPINE_DIGEST=sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # ---------------------------------------------------------------------------------------------
 # Advisory feeds (AGENTS.md §14.7, finding SUP-2). BuildKit fetches an ADD URL at every build

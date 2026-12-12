@@ -52,7 +52,7 @@ inventés pour tester l'affichage).
    ```sh
    docker run --rm -it -p 5173:5173 -e API_PROXY_HOST=host.docker.internal \
      -v "<dépôt>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app \
-     node:22-alpine npm run dev -- --host 0.0.0.0
+     node:26.15.0-alpine npm run dev -- --host 0.0.0.0
    ```
 
    Site public sur <http://localhost:5173>, administration sur <http://localhost:5173/admin>

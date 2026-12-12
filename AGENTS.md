@@ -1278,7 +1278,7 @@ générée : toute modification d'API régénère les deux fichiers dans le mêm
   `/ideas` avec un `servers: [{ url: "/api" }]`) : le client front (`openapi-fetch`) les résout
   sur l'origine courante.
 - Sans Node local, régénérer via Docker :
-  `docker run --rm -v "<repo>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine sh -c "npm ci && npm run gen:api"`.
+  `docker run --rm -v "<repo>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine sh -c "npm ci && npm run gen:api"`.
 - `npm run lint` échoue si `schema.d.ts` n'est pas à jour par rapport à `openapi.json`.
 - Les erreurs sont normalisées côté front en `ApiError { status, code, message }` à partir du
   corps `{ "error": { "code", "message" } }` : le `message` est affiché tel quel à l'utilisateur
@@ -1344,7 +1344,7 @@ de code des commentaires sont en `text`) : en ajouter un demande d'ajouter `carg
 stage `backend-test`. La version de Rust de `Dockerfile.test` (`RUST_VERSION`) suit celle de
 `backend/Dockerfile`.
 
-En local, sans Node installé : `docker run --rm -v "<repo>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm …`.
+En local, sans Node installé : `docker run --rm -v "<repo>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm …`.
 Postgres local de test : `docker run -d --name iapolitique-test-pg -e POSTGRES_PASSWORD=postgres -p 55432:5432 pgvector/pgvector:pg18`
 puis `DATABASE_URL=postgres://postgres:postgres@localhost:55432/postgres cargo test`.
 
@@ -1560,7 +1560,7 @@ stderr.
   stage ou une image `@${*_DIGEST}` / `@sha256:`, et un `ARG` présent dans plusieurs Dockerfiles
   (`RUST_VERSION`, `RUST_DIGEST`, `NGINX_DIGEST`…) a la même valeur partout ; aucun Dockerfile
   n'est plus en attente (`PENDING` vide) : tous sont contrôlés de façon bloquante. Les versions
-  sont exactes (`NODE_VERSION=22.23.4`, `NGINX_VERSION=1.31.7`, jamais une ligne flottante) et
+  sont exactes (`NODE_VERSION=26.15.0`, `NGINX_VERSION=1.31.11`, jamais une ligne flottante) et
   au moins égales au plancher de leur ligne dans `MINIMUM_VERSIONS` de `check_image_pins.py`
   (première version qui corrige les CVE connues ; une ligne absente, fin de vie comprise, est
   refusée) : à relever à chaque version de sécurité, dans le même commit que la version et le

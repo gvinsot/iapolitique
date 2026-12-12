@@ -41,10 +41,10 @@ cargo clippy --all-targets -- -D warnings
 DATABASE_URL=postgres://postgres:postgres@localhost:55432/postgres cargo test
 
 # Frontend : npm via Docker (node_modules dans un volume nommé)
-docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm ci
-docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm run lint
-docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm run typecheck
-docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm test
+docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm ci
+docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm run lint
+docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm run typecheck
+docker run --rm -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm test
 ```
 
 Pour lancer l'application : `cargo run -- api` (ports 8080 et 8081) et `cargo run -- worker`
@@ -53,7 +53,7 @@ avec les variables de [`devops/.env.example`](devops/.env.example) (au minimum
 redirige `/api` vers le backend :
 
 ```bash
-docker run --rm -it -p 5173:5173 -e API_PROXY_HOST=host.docker.internal -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm run dev -- --host
+docker run --rm -it -p 5173:5173 -e API_PROXY_HOST=host.docker.internal -v "$PWD/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm run dev -- --host
 ```
 
 Le modèle de décision est joignable depuis le LAN : `DECISION_SERVICE_URL=http://192.168.1.27:8001/v1/systemone`.

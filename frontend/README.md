@@ -9,7 +9,7 @@ Sans Node installé sur le poste, toutes les commandes passent par Docker (le vo
 `node_modules` Linux hors du dépôt) :
 
 ```sh
-docker run --rm -v "<repo>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:22-alpine npm <commande>
+docker run --rm -v "<repo>/frontend:/app" -v iapolitique_node_modules:/app/node_modules -w /app node:26.15.0-alpine npm <commande>
 ```
 
 | Commande            | Rôle                                                                         |
